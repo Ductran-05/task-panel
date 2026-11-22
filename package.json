@@ -1,0 +1,57 @@
+{
+  "name": "task-panel",
+  "displayName": "Task Panel",
+  "description": "Bảng điều khiển chạy các việc của dự án (run, test, build...) bằng một cú bấm.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "MIT",
+  "engines": { "vscode": "^1.93.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "taskPanel", "title": "Task Panel", "icon": "media/icon.svg" }
+      ]
+    },
+    "views": {
+      "taskPanel": [
+        { "type": "webview", "id": "taskPanel.view", "name": "Tasks" }
+      ]
+    },
+    "commands": [
+      { "command": "taskPanel.refresh", "title": "Task Panel: Làm mới", "icon": "$(refresh)" },
+      { "command": "taskPanel.openConfig", "title": "Task Panel: Mở file cấu hình", "icon": "$(gear)" },
+      { "command": "taskPanel.addTask", "title": "Task Panel: Thêm task", "icon": "$(add)" },
+      { "command": "taskPanel.stopAll", "title": "Task Panel: Dừng tất cả", "icon": "$(debug-stop)" },
+      { "command": "taskPanel.runTask", "title": "Task Panel: Chạy task..." }
+    ],
+    "menus": {
+      "view/title": [
+        { "command": "taskPanel.addTask", "when": "view == taskPanel.view", "group": "navigation@1" },
+        { "command": "taskPanel.stopAll", "when": "view == taskPanel.view", "group": "navigation@2" },
+        { "command": "taskPanel.openConfig", "when": "view == taskPanel.view", "group": "navigation@3" },
+        { "command": "taskPanel.refresh", "when": "view == taskPanel.view", "group": "navigation@4" }
+      ]
+    },
+    "configuration": {
+      "title": "Task Panel",
+      "properties": {
+        "taskPanel.autoDetect": {
+          "type": "boolean",
+          "default": true,
+          "description": "Tự phát hiện task từ package.json, Makefile, go.mod, pyproject.toml, Cargo.toml."
+        },
+        "taskPanel.stopTimeoutMs": {
+          "type": "number",
+          "default": 5000,
+          "description": "Khi dừng: gửi Ctrl+C, chờ chừng này ms rồi mới đóng hẳn terminal."
+        }
+      }
+    },
+    "jsonValidation": [
+      { "fileMatch": ".vscode/task-panel.json", "url": "./schema.json" }
+    ]
+  }
+}

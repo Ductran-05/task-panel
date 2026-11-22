@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Task Panel config",
+  "type": "object",
+  "properties": {
+    "autoDetect": { "type": "boolean", "description": "Ghi đè cài đặt taskPanel.autoDetect cho dự án này." },
+    "groups": {
+      "type": "array",
+      "description": "Nhóm chạy nhiều task cùng lúc (ví dụ dev = backend + frontend).",
+      "items": {
+        "type": "object",
+        "required": ["name", "tasks"],
+        "properties": {
+          "name": { "type": "string" },
+          "tasks": { "type": "array", "items": { "type": "string" }, "description": "Tên các task (label)." }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "command"],
+        "properties": {
+          "label": { "type": "string", "description": "Tên hiện trên nút." },
+          "command": { "type": "string", "description": "Lệnh shell." },
+          "cwd": { "type": "string", "description": "Thư mục chạy, tương đối với gốc workspace." },
+          "category": { "type": "string", "description": "Mục để gom nhóm trên UI (Run, Test, Build...)." },
+          "description": { "type": "string" },
+          "icon": { "type": "string", "description": "Một emoji hoặc ký tự ngắn." },
+          "env": { "type": "object", "additionalProperties": { "type": "string" } },
+          "url": { "type": "string", "description": "Link mở nhanh khi task đang chạy (ví dụ http://localhost:3000)." },
+          "confirm": { "type": "boolean", "description": "Hỏi trước khi chạy (cho lệnh nguy hiểm)." }
+        }
+      }
+    }
+  }
+}
