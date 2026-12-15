@@ -29,7 +29,7 @@ each task runs in its own VS Code terminal. Tasks come from `<project>/.vscode/t
    Skip a folder that doesn't exist (that editor isn't installed). If another VS Code fork turns up (Cursor:
    `~/.cursor/extensions`, Windsurf: `~/.windsurf/extensions`), the same symlink works there too.
 2. **Learn how the project really runs.** Read README / CLAUDE.md / AGENTS.md, `package.json`, `Makefile`, `go.mod`,
-   `pyproject.toml`, `docker-compose.yml`, `Cargo.toml`, and the vault note `~/Documents/Obsidian Vault/Dự án/<name>.md`
+   `pyproject.toml`, `docker-compose.yml`, `Cargo.toml`, and the vault note `~/Projects/obsidian-vault/Dự án/<name>.md`
    if it exists. Prefer commands documented there (with their real flags) over guesses.
 3. **Read the existing `.vscode/task-panel.json`** if present and merge — never drop the user's tasks.
 4. **Write the file.** Keep it short: the 4–10 things the user actually does. Don't duplicate what auto-detection already
