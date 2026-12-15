@@ -22,10 +22,21 @@ Mỗi task một terminal riêng; trạng thái (đang chạy / xong / lỗi + e
 ```
 
 ## Cài (không cần build)
+Trên máy mới:
 ```bash
-ln -s ~/Projects/task-panel ~/.vscode/extensions/local.task-panel-0.1.0
-# rồi Reload Window trong VS Code
+git clone https://github.com/Ductran-05/task-panel.git ~/Projects/task-panel
+# Link vào thư mục extensions của từng editor đang có (VS Code, Antigravity IDE, Cursor...)
+for d in ~/.vscode/extensions ~/.antigravity-ide/extensions ~/.cursor/extensions; do
+  [ -d "$d" ] && ln -sfn ~/Projects/task-panel "$d/local.task-panel-0.1.0" && echo "linked: $d"
+done
+# Skill cho Claude Code
+mkdir -p ~/.claude/skills && cp -R ~/Projects/task-panel/skill/project-tasks ~/.claude/skills/
+# rồi Reload Window trong editor
 ```
+Không dùng symlink được (ví dụ trên Windows) thì đóng gói: `npx @vscode/vsce package` → *Extensions: Install from VSIX…*.
+
+Thiết kế chi tiết: [docs/DESIGN.md](docs/DESIGN.md).
+
 Lệnh: `Task Panel: Chạy task...` (cũng bấm được ở status bar), `Thêm task`, `Dừng tất cả`, `Mở file cấu hình`.
 
-Claude Code: skill global `project-tasks` (`~/.claude/skills/project-tasks`) tự đọc dự án và viết `task-panel.json`.
+Claude Code: skill global `project-tasks` (`~/.claude/skills/project-tasks`, bản lưu trong repo ở `skill/project-tasks/`) tự đọc dự án và viết `task-panel.json`.

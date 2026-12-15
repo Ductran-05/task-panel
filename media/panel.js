@@ -38,6 +38,7 @@
       <div class="info" data-act="${live ? 'show' : 'run'}" data-id="${esc(t.id)}">
         <div class="label">${t.icon ? `<span class="ic">${esc(t.icon)}</span>` : ''}${esc(t.label)}</div>
         <div class="cmd">${esc(t.command)}${t.status !== 'idle' ? ` · <span class="st">${esc(statusText)}</span>` : ''}</div>
+        ${t.url && live ? `<div class="url-row"><a class="url-link" data-act="url" data-url="${esc(t.url)}" title="Mở ${esc(t.url)}">↗ ${esc(t.url)}</a></div>` : ''}
       </div>
       <div class="btns">
         ${t.url && live ? `<button data-act="url" data-url="${esc(t.url)}" title="Mở ${esc(t.url)}">↗</button>` : ''}

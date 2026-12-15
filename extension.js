@@ -8,10 +8,55 @@ const path = require('path');
 const CONFIG_REL = path.join('.vscode', 'task-panel.json');
 const SKIP_DIRS = new Set(['node_modules', '.git', '.venv', 'venv', 'dist', 'build', 'target', 'bin', 'vendor', '__pycache__', 'runtime']);
 
-/** @type {Map<string, {terminal: vscode.Terminal, status: string, exitCode?: number, startedAt: number, task: any, stopTimer?: NodeJS.Timeout}>} */
+/** @type {Map<string, {terminal: vscode.Terminal, status: string, exitCode?: number, startedAt: number, task: any, detectedUrl?: string, detectedUrlScore?: number, execution?: any, stopTimer?: NodeJS.Timeout}>} */
 const runs = new Map();
 let provider;
 let statusItem;
+
+// ---------- bắt URL từ log terminal ----------
+
+const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g;
+const URL_RE = /https?:\/\/[^\s"'<>)\]]+/g;
+const LOCAL_HOST_RE = /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\])$/i;
+const LAN_HOST_RE = /^(?:192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|[^.]+\.local)$/i;
+const TUNNEL_HOST_RE = /\.(?:gradio\.live|ngrok(?:-free)?\.(?:app|io)|trycloudflare\.com)$/i;
+
+function extractLocalUrl(text) {
+  const clean = String(text || '').replace(ANSI_RE, '');
+  let best = null;
+  for (const m of clean.matchAll(URL_RE)) {
+    const raw = m[0].replace(/[.,;:!?]+$/, '');
+    let u;
+    try { u = new URL(raw); } catch { continue; }
+    const host = u.hostname;
+    let score = 0;
+    if (LOCAL_HOST_RE.test(host)) score = 2;
+    else if (LAN_HOST_RE.test(host) || TUNNEL_HOST_RE.test(host)) score = 1;
+    else continue;
+    if (host === '0.0.0.0' || host === '[::]') u.hostname = '127.0.0.1';
+    const url = u.toString().replace(/\/$/, '');
+    if (!best || score > best.score) best = { url, score };
+  }
+  return best;
+}
+
+async function watchExecutionOutput(run, execution) {
+  if (!execution || typeof execution.read !== 'function') return;
+  let tail = '';
+  try {
+    for await (const chunk of execution.read()) {
+      if (run.execution !== execution) break;
+      const sample = tail + chunk;
+      tail = sample.slice(-200);
+      const found = extractLocalUrl(sample);
+      if (found && (!run.detectedUrl || found.score > (run.detectedUrlScore || 0))) {
+        run.detectedUrl = found.url;
+        run.detectedUrlScore = found.score;
+        refresh();
+      }
+    }
+  } catch { /* terminal đóng hoặc stream kết thúc */ }
+}
 
 // ---------- đọc task ----------
 
@@ -137,10 +182,10 @@ async function runTask(task) {
       env: task.env,
       iconPath: new vscode.ThemeIcon('play'),
     });
-    run = { terminal, status: 'running', startedAt: Date.now(), task };
+    run = { terminal, status: 'running', startedAt: Date.now(), task, detectedUrl: undefined, detectedUrlScore: 0 };
     runs.set(task.id, run);
   } else {
-    Object.assign(run, { status: 'running', exitCode: undefined, startedAt: Date.now(), task });
+    Object.assign(run, { status: 'running', exitCode: undefined, startedAt: Date.now(), task, detectedUrl: undefined, detectedUrlScore: 0 });
   }
   run.terminal.show(true);
   run.terminal.sendText(task.command, true);
@@ -243,7 +288,7 @@ function statusOf(id) {
   const r = runs.get(id);
   if (!r) return { status: 'idle' };
   if (r.terminal.exitStatus !== undefined && r.status === 'running') r.status = 'stopped';
-  return { status: r.status, exitCode: r.exitCode, startedAt: r.startedAt };
+  return { status: r.status, exitCode: r.exitCode, startedAt: r.startedAt, detectedUrl: r.detectedUrl };
 }
 
 function refresh() {
@@ -284,7 +329,10 @@ class PanelProvider {
     if (!this.view) return;
     const folders = loadAll().map((f) => ({
       ...f,
-      tasks: f.tasks.map((t) => ({ id: t.id, label: t.label, command: t.command, cwd: t.cwd, category: t.category, description: t.description, icon: t.icon, url: t.url, source: t.source, ...statusOf(t.id) })),
+      tasks: f.tasks.map((t) => {
+        const st = statusOf(t.id);
+        return { id: t.id, label: t.label, command: t.command, cwd: t.cwd, category: t.category, description: t.description, icon: t.icon, url: t.url || st.detectedUrl, source: t.source, ...st };
+      }),
     }));
     this.view.webview.postMessage({ type: 'state', folders });
   }
@@ -336,7 +384,10 @@ function activate(ctx) {
     ctx.subscriptions.push(
       vscode.window.onDidStartTerminalShellExecution((e) => {
         const r = byTerminal(e.terminal);
-        if (r && r.status !== 'stopping') { r.status = 'running'; refresh(); }
+        if (!r) return;
+        r.execution = e.execution;
+        if (r.status !== 'stopping') { r.status = 'running'; refresh(); }
+        watchExecutionOutput(r, e.execution);
       }),
       vscode.window.onDidEndTerminalShellExecution((e) => {
         const r = byTerminal(e.terminal);
@@ -368,4 +419,4 @@ function activate(ctx) {
 
 function deactivate() {}
 
-module.exports = { activate, deactivate, _detectTasks: detectTasks };
+module.exports = { activate, deactivate, _detectTasks: detectTasks, _extractLocalUrl: extractLocalUrl };
